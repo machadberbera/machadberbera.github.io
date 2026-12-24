@@ -50,9 +50,11 @@ input,select,textarea{width:100%;padding:10px;border:1px solid var(--line);borde
 .bar{height:8px;background:var(--line);border-radius:9px;overflow:hidden;margin-top:6px}.bar i{display:block;height:100%;background:var(--g)}
 table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:8px 4px;text-align:center;border-top:1px solid var(--line)}th{color:var(--mut);font-weight:500;border-top:0}
 .bn{display:flex;align-items:center;gap:14px}.lg1{width:68px;height:68px;border-radius:14px;flex:none;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.25)}.lg2{width:112px;height:112px;border-radius:18px;margin-bottom:10px;box-shadow:0 4px 14px rgba(0,0,0,.25)}.ban h1{font-size:21px!important;line-height:1.35}
-@media print{:root,:root:not([data-theme="light"]){--bg:#fff;--card:#fff;--ink:#000;--mut:#333;--line:#999}#hd{display:none!important}nav,.noprint{display:none!important}body{padding-bottom:0}.rtw{overflow:visible!important}header{display:none!important}}
+@media print{.sbar{display:none!important}:root,:root:not([data-theme="light"]){--bg:#fff;--card:#fff;--ink:#000;--mut:#333;--line:#999}#hd{display:none!important}nav,.noprint{display:none!important}body{padding-bottom:0}.rtw{overflow:visible!important}header{display:none!important}}
 details summary{font-weight:600;cursor:pointer}
 .rt{font-size:12px}.rt th,.rt td{padding:6px 5px;white-space:nowrap}.rt td:nth-child(2){text-align:start}.rtw{overflow-x:auto}
+.sbar{position:sticky;bottom:calc(76px + env(safe-area-inset-bottom,0px));background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px;margin-top:12px;z-index:4;box-shadow:0 4px 14px rgba(0,0,0,.25)}.seg button[disabled]{opacity:.4;pointer-events:none}
+.seg button:disabled{opacity:.35}
 .lg{display:flex;gap:8px;justify-content:center;margin:16px 0}.lg button{border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:99px;font:500 14px "IBM Plex Sans Arabic",sans-serif}.lg button.on{background:var(--gs);color:var(--g);border-color:var(--g)}
 button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 svg{width:24px;height:24px;fill:currentColor;flex:none}
@@ -91,7 +93,14 @@ var S={st:[],att:{},gr:{},an:[]},ref=doc(db,'inst','data'),pubRef=doc(db,'pub','
 function er(e){console.error(e)}
 function save(){if(!U.me||U.me.role!='a')return;setDoc(ref,{st:S.st,tc:S.tc||[],pu:S.pu||null},{merge:true}).catch(er);setDoc(pubRef,{an:S.an,sj:S.sj||{},sch:S.sch||{},mx:S.mx||{},ex:S.ex||{}}).catch(er)}
 function wr(o){setDoc(ref,o,{merge:true}).catch(er)}
-function attW(k,id){var v=S.att[k][id],o={},a={};o[id]=v===undefined?deleteField():v;a[k]=o;wr({att:a})}
+function attRef(k){return doc(db,'att',k.replace(/\|/g,'_'))}
+function attW(k,id){var v=S.att[k][id],o={};o[id]=v===undefined?deleteField():v;setDoc(attRef(k),{m:o},{merge:true}).catch(er)}
+function mergeAtt(){var a={},b={},k;for(k in (S.attL||{}))a[k]=Object.assign({},S.attL[k]);for(k in (S.attC||{}))a[k]=Object.assign(a[k]||{},S.attC[k]);for(k in (S.sbL||{}))b[k]=S.sbL[k];for(k in (S.sbC||{}))b[k]=S.sbC[k];S.att=a;S.sb=b}
+function migAtt(att,sb){var all={};Object.keys(att).forEach(function(k){all[k]=1});Object.keys(sb).forEach(function(k){all[k]=1});var keys=Object.keys(all),i=0;
+ function step(){if(i>=keys.length){var b=writeBatch(db);b.set(ref,{att:deleteField(),sb:deleteField()},{merge:true});b.commit().catch(er);return}
+  var b=writeBatch(db),n=0;for(;i<keys.length&&n<400;i++,n++){var k=keys[i],o={};if(att[k])o.m=att[k];if(sb[k])o.sb=sb[k];b.set(attRef(k),o,{merge:true})}
+  b.commit().then(step).catch(er)}
+ step()}
 function grW(k,id){var o={},g={};o[id]=S.gr[k][id];g[k]=o;wr({gr:g})}
 function stuDoc(x){var gr={},at={};SJ(x.s).forEach(function(n){var g=S.gr[x.s+'|'+n];if(g&&g[x.id]!==undefined&&g[x.id]!=='')gr[n]=g[x.id]});
  for(var k in S.att){var q=k.split('|');if(q[1]==x.g&&q[2]==x.s&&S.att[k][x.id]!==undefined)at[q[0]]=S.att[k][x.id]}
@@ -130,6 +139,9 @@ DICT=DICT.concat([["تسجيل", "Registration", "Diiwaangelin"]]);
 DICT=DICT.concat([["الامتحانات وتوزيع الدرجات", "Exams and mark distribution", "Imtixaannada iyo qaybinta darajooyinka"], ["اسم الامتحان", "Exam name", "Magaca imtixaanka"], ["الدرجة العظمى", "Full mark", "Darajada ugu sarreysa"], ["إضافة امتحان", "Add exam", "Ku dar imtixaan"], ["اقتراح: الشهري 20 + النصفي 30 + النهائي 50", "Suggestion: monthly 20 + midterm 30 + final 50", "Soo jeedin: bille 20 + dhexe 30 + dhammaad 50"], ["مجموع الدرجات:", "Total marks:", "Wadarta darajooyinka:"], ["تنبيه: مجموع الدرجات ليس 100.", "Note: the marks do not add up to 100.", "Ogow: wadarta darajooyinku ma aha 100."], ["لا توجد امتحانات: تُدخل درجة واحدة لكل مادة.", "No exams defined: one score is entered per subject.", "Imtixaan lama dejin: hal darajo ayaa lagu geliyaa maaddo kasta."], ["الامتحان الشهري", "Monthly exam", "Imtixaanka billaha"], ["الامتحان النصفي", "Midterm exam", "Imtixaanka dhexe"], ["الامتحان النهائي", "Final exam", "Imtixaanka dhammaadka"]]);
 DICT=DICT.concat([["شؤون الطلاب", "Student affairs", "Arrimaha ardayda"], ["قيد الطالب", "Enroll student", "Diiwaangeli ardayga"], ["تم قيد الطالب. عيّن فترته وفصله من القائمة أدناه.", "Student enrolled. Assign his shift and semester from the list below.", "Ardayga waa la diiwaangeliyey. Ka dooro xilligiisa iyo fasalkiisa liiska hoose."], ["إجازة", "Leave", "Fasax"], ["أيام الإجازة", "Leave days", "Maalmaha fasaxa"], ["إجازة:", "Leave:", "Fasax:"], ["تاريخ الميلاد", "Date of birth", "Taariikhda dhalashada"], ["تاريخ الميلاد:", "Date of birth:", "Taariikhda dhalashada:"], ["مكان الميلاد", "Place of birth", "Meesha lagu dhashay"], ["مكان الميلاد:", "Place of birth:", "Meesha lagu dhashay:"], ["المستوى التعليمي", "Educational level", "Heerka waxbarasho"], ["المستوى التعليمي:", "Educational level:", "Heerka waxbarasho:"], ["العمر", "Age", "Da'da"], ["سنة", "years", "sano"], ["لم يدرس", "Has not studied", "Wax ma aysan baran"], ["ابتدائي", "Primary", "Hoose"], ["متوسط", "Intermediate", "Dhexe"], ["ثانوي", "Secondary", "Sare"], ["جامعي", "University", "Jaamacad"], ["أخرى", "Other", "Kale"], ["تحضير مرسل من المعلمين", "Attendance sent by teachers", "Joogitaan ay soo direen macallimiinta"], ["جديد", "New", "Cusub"], ["تم إرسال التحضير إلى الإدارة ولا يمكن تعديله.", "Attendance was sent to the administration and can no longer be edited.", "Joogitaanka waxaa loo diray maamulka mana wax laga beddeli karo."], ["أرسل هذا التحضير المعلم:", "This attendance was sent by the teacher:", "Joogitaankan waxaa soo diray macallinka:"], ["إعادة فتح التحضير للمعلم", "Reopen attendance for the teacher", "Dib ugu fur macallinka joogitaanka"], ["إرسال التحضير إلى الإدارة", "Send attendance to the administration", "U dir maamulka joogitaanka"], ["تأكيد: إرسال التحضير إلى الإدارة (لا يمكن التعديل بعده)", "Confirm: send attendance to the administration (no edits afterwards)", "Xaqiiji: u dir maamulka joogitaanka (wax laga beddeli maayo kadib)"], ["لم يكتمل التحضير:", "Attendance is incomplete:", "Joogitaanku ma dhammaystirna:"], ["يوجد", "There are", "Waxaa jira"], ["طالبًا بلا حالة.", "students without a status.", "arday aan xaalad lahayn."], ["تقارير الامتحانات", "Exam reports", "Warbixinnada imtixaannada"], ["تقرير الامتحانات", "Exam report", "Warbixinta imtixaannada"], ["ملخص كل الامتحانات", "Summary of all exams", "Kooban dhammaan imtixaannada"]]);
 DICT=DICT.concat([["عرض جدول الفصل كاملًا", "Show the full class schedule", "Muuji jadwalka fasalka oo dhan"], ["عرض جدول موادي فقط", "Show only my subjects", "Muuji maaddooyinkayga oo keliya"], ["لم تكتب الإدارة جدول موادك بعد.", "The administration has not written the schedule of your subjects yet.", "Maamulku weli ma qorin jadwalka maaddooyinkaaga."]]);
+var VER='v2026.12.23-b';
+function hardReload(){location.href=location.pathname+'?v='+Date.now()}
+DICT=DICT.concat([["الإصدار:", "Version:", "Nooca:"], ["تحديث التطبيق", "Refresh the app", "Cusboonaysii barnaamijka"], ["تم تحضير", "Recorded", "La diiwaangeliyey"]]);
 var LANG='ar';try{var l0=localStorage.getItem('lang');if(l0=='en'||l0=='so')LANG=l0}catch(e){}
 var TCH={};
 function dictFor(l){if(TCH[l])return TCH[l];var i=l=='en'?1:2;TCH[l]=DICT.slice().sort(function(x,y){return y[0].length-x[0].length}).map(function(e){return[new RegExp('([^\u0600-\u06FF]|^)'+e[0].replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'(?![\u0600-\u06FF])','g'),e[i]]});return TCH[l]}
@@ -153,7 +165,7 @@ function lateN(){return S.st.filter(function(x){return stm(x).over>0}).length}
 function tiles(a,u){var r=U.me.role,L=a?['rec','rep','stu','promo','fee','att','gr','sj','sch','tch','news']:r=='t'?['att','gr','sj','sch','news','acc']:['res','att','sch','news','acc'];
  return '<div class="grid" style="padding:0 14px">'+L.map(function(k){var c=TC[k];return '<button class="tile" style="background:'+c[1]+'" onclick="go(\''+k+'\')">'+(k=='news'&&u?'<span class="dot">'+u+'</span>':'')+(k=='fee'&&a&&lateN()?'<span class="dot">'+lateN()+'</span>':'')+(k=='att'&&a&&sbN()?'<span class="dot">'+sbN()+'</span>':'')+icon(c[0])+'<span>'+TT[k]+'</span></button>'}).join('')+'</div>'}
 function acc(){var r=U.me.role,s=r=='s'?me():null;
- return '<div class="card"><strong>'+(r=='a'?'إدارة المعهد':r=='t'?'المعلم: '+esc(myT()?myT().n:U.me.u):esc(s.n))+'</strong>'+(s?'<div style="margin-top:6px">'+tag(s)+'</div>':'')+'<div class="mut" style="margin-top:8px">اسم المستخدم: '+esc(U.me.u)+'</div></div>'+langBar()+'<button class="btn" onclick="logout()" style="background:var(--bad);color:#fff">تسجيل الخروج</button>'}
+ return '<div class="card"><strong>'+(r=='a'?'إدارة المعهد':r=='t'?'المعلم: '+esc(myT()?myT().n:U.me.u):esc(s.n))+'</strong>'+(s?'<div style="margin-top:6px">'+tag(s)+'</div>':'')+'<div class="mut" style="margin-top:8px">اسم المستخدم: '+esc(U.me.u)+'</div><div class="mut" style="margin-top:4px">الإصدار: '+VER+'</div></div><button class="btn" style="background:var(--line);color:var(--ink)" onclick="hardReload()">تحديث التطبيق</button>'+langBar()+'<button class="btn" onclick="logout()" style="background:var(--bad);color:#fff">تسجيل الخروج</button>'}
 function draw(){
  var hd=W('hd'),nv=W('nav'),ap=W('app');
  if(!U.me){hd.innerHTML='';nv.innerHTML='';ap.innerHTML=login();return}
@@ -170,7 +182,7 @@ async function doLogin(){var u=document.getElementById('u').value.trim().toLower
  try{await signInWithEmailAndPassword(auth,u+'@inst.local',p);U.err=''}catch(e){U.err='اسم المستخدم أو كلمة المرور غير صحيحة.';draw()}}
 function logout(){signOut(auth)}
 onAuthStateChanged(auth,async function(user){
- uns.forEach(function(f){f()});uns=[];U.synced=0;
+ uns.forEach(function(f){f()});uns=[];U.synced=0;U.mig=0;
  if(!user){U.me=null;S={st:[],att:{},gr:{},an:[]};draw();return}
  var u=user.email.split('@')[0],role=u=='admin'?'a':'s';
  if(role=='s'){try{var td=await getDoc(doc(db,'tch',u));if(td.exists())role='t'}catch(e){}}
@@ -178,7 +190,8 @@ onAuthStateChanged(auth,async function(user){
  U.me={role:role,u:u};U.t='home';
  uns.push(onSnapshot(pubRef,function(d){if(d.exists()){var v=d.data();S.an=v.an||[];S.sj=v.sj||{};S.sch=v.sch||{};S.mx=v.mx||{};S.ex=v.ex||{}}draw()},er));
  if(role=='s')uns.push(onSnapshot(doc(db,'stu',u),function(d){S.mine=d.exists()?d.data():undefined;draw()},er));
- else uns.push(onSnapshot(ref,function(d){if(d.exists()){var v=d.data();S.st=v.st||[];S.tc=v.tc||[];S.pu=v.pu||null;S.sb=v.sb||{};S.att=v.att||{};S.gr=v.gr||{}}if(role=='a'&&!U.synced){U.synced=1;S.st.forEach(function(x){syncId(x.id)})}draw()},er));
+ else uns.push(onSnapshot(ref,function(d){if(d.exists()){var v=d.data();S.st=v.st||[];S.tc=v.tc||[];S.pu=v.pu||null;S.attL=v.att||{};S.sbL=v.sb||{};mergeAtt();S.gr=v.gr||{};if(role=='a'&&!U.mig&&(Object.keys(S.attL).length||Object.keys(S.sbL).length)){U.mig=1;migAtt(S.attL,S.sbL)}}if(role=='a'&&!U.synced){U.synced=1;S.st.forEach(function(x){syncId(x.id)})}draw()},er));
+ uns.push(onSnapshot(collection(db,'att'),function(q){var c={},b={};q.forEach(function(d){var k=d.id.replace(/_/g,'|'),v=d.data();c[k]=v.m||{};if(v.sb)b[k]=v.sb});S.attC=c;S.sbC=b;mergeAtt();draw()},er));
  if(role=='a')uns.push(onSnapshot(collection(db,'fin'),function(q){loadFin(q);draw()},er));
  draw()});
 function pct(s){var p=0,t=0,a=S.mine.at||{};for(var d in a){t++;if(a[d])p++}return{p:p,t:t,r:t?Math.round(p*100/t):null}}
@@ -210,8 +223,8 @@ stu:function(){var l=S.st.filter(function(x){return(U.fg=='all'||(U.fg=='none'?!
  '<div class="two"><select onchange="U.fg=this.value;draw()">'+opts([['all','كل الفترات'],['none','بدون فترة'],['grad','خريجون']].concat(GS),U.fg)+'</select><select onchange="U.fs=this.value;draw()">'+opts([['0','كل الفصول']].concat(SS),U.fs)+'</select></div><div class="card" style="margin-top:12px">'+list+'</div>'},
 att:function(){var k=U.d+'|'+U.g+'|'+U.s,a=S.att[k]||{},c=cohort(),pr=0,lv=0,um=0,rt=U.me.role=='t',sb=(S.sb||{})[k],d=(rt&&sb)?' disabled':'';
  var list=c.map(function(x){var v=a[x.id];if(v===true)pr++;else if(v==='L')lv++;else if(v===undefined)um++;return '<div class="row"><strong>'+esc(x.n)+'</strong><div class="seg"><button'+d+' class="'+(v===true?'p':'')+'" onclick="mark('+x.id+',true)">حاضر</button><button'+d+' class="'+(v===false?'a':'')+'" onclick="mark('+x.id+',false)">غائب</button><button'+d+' class="'+(v==='L'?'l':'')+'" onclick="mark('+x.id+',\'L\')">إجازة</button></div></div>'}).join('')||'<div class="mut">لا يوجد طلاب في هذه الفترة والفصل.</div>';
- var top=sb?'<div class="card">'+(rt?'تم إرسال التحضير إلى الإدارة ولا يمكن تعديله.':'أرسل هذا التحضير المعلم: '+esc(sb.n||sb.u||''))+'<div class="mut">'+tm(sb.at)+'</div>'+(rt?'':'<button class="btn" onclick="reopenAtt()">إعادة فتح التحضير للمعلم</button>')+'</div>':'';
- var bot=(rt&&!sb&&c.length)?'<button class="btn" onclick="sendAtt()">'+(U.sk===k?'تأكيد: إرسال التحضير إلى الإدارة (لا يمكن التعديل بعده)':'إرسال التحضير إلى الإدارة')+'</button>'+(um?'<div class="mut" style="margin-top:6px">يوجد '+um+' طالبًا بلا حالة.</div>':''):'';
+ var top=sb?'<div class="card">'+(rt?'🔒 تم إرسال التحضير إلى الإدارة ولا يمكن تعديله.':'أرسل هذا التحضير المعلم: '+esc(sb.n||sb.u||''))+'<div class="mut">'+tm(sb.at)+'</div>'+(rt?'':'<button class="btn" onclick="reopenAtt()">إعادة فتح التحضير للمعلم</button>')+'</div>':'';
+ var bot=(rt&&!sb&&c.length)?'<div class="sbar"><div class="mut">تم تحضير '+(c.length-um)+' من '+c.length+'</div><button class="btn" style="margin-top:6px" onclick="sendAtt()">'+(U.sk===k?'تأكيد: إرسال التحضير إلى الإدارة (لا يمكن التعديل بعده)':'إرسال التحضير إلى الإدارة')+'</button></div>':'';
  return pick()+inboxCard()+(U.msg?'<div class="card">'+esc(U.msg)+'</div>':'')+'<div class="card"><label>التاريخ</label><input type="date" value="'+U.d+'" onchange="U.d=this.value;draw()"></div>'+top+'<div class="card">'+(c.length?'<div class="mut" style="margin-bottom:6px">الحاضرون: '+pr+' من '+c.length+(lv?' · إجازة: '+lv:'')+'</div>':'')+list+'</div>'+bot},
 gr:function(){var sj=curSubs(),c=cohort(),ad=U.me.role=='a',ex=EXS(U.s),eid=null,cur=null;
  if(ex){if(!ex.some(function(e){return e.id==U.xe}))U.xe=ex[0].id;eid=U.xe;cur=ex.filter(function(e){return e.id==eid})[0]}
@@ -388,10 +401,10 @@ function tm(t){var d=new Date(t),p=function(n){return String(n).padStart(2,'0')}
 function sbList(){return Object.keys(S.sb||{}).filter(function(k){return !S.sb[k].seen}).sort(function(a,b){return S.sb[b].at-S.sb[a].at})}
 function sbN(){return sbList().length}
 function inboxCard(){if(U.me.role!='a')return '';var l=sbList();if(!l.length)return '';return '<div class="card"><strong>تحضير مرسل من المعلمين</strong>'+l.map(function(k,i){var p=k.split('|'),o=S.sb[k];return '<div class="row" style="cursor:pointer" onclick="openSb('+i+')"><span>'+p[0]+' · '+(p[1]=='f'?'المساء':'الليل')+' · '+SEM[p[2]-1]+'<div class="mut">'+esc(o.n||o.u||'')+' · '+tm(o.at)+'</div></span><span class="tag">جديد</span></div>'}).join('')+'</div>'}
-function openSb(i){var k=sbList()[i];if(!k)return;var p=k.split('|');U.d=p[0];U.g=p[1];U.s=p[2];S.sb[k].seen=1;var b={};b[k]={seen:1};wr({sb:b});draw()}
-function reopenAtt(){var k=U.d+'|'+U.g+'|'+U.s;if(S.sb)delete S.sb[k];var b={};b[k]=deleteField();wr({sb:b});draw()}
+function openSb(i){var k=sbList()[i];if(!k)return;var p=k.split('|');U.d=p[0];U.g=p[1];U.s=p[2];S.sb[k].seen=1;setDoc(attRef(k),{sb:{seen:1}},{merge:true}).catch(er);draw()}
+function reopenAtt(){var k=U.d+'|'+U.g+'|'+U.s;if(S.sb)delete S.sb[k];if(S.sbL)delete S.sbL[k];setDoc(attRef(k),{sb:deleteField()},{merge:true}).catch(er);draw()}
 function sendAtt(){var k=U.d+'|'+U.g+'|'+U.s,a=S.att[k]||{},um=cohort().filter(function(x){return a[x.id]===undefined}).length;if(um){U.msg='لم يكتمل التحضير: يوجد '+um+' طالبًا بلا حالة.';draw();return}
- if(U.sk!==k){U.sk=k;U.msg='';draw();return}U.sk='';var t=myT(),o={u:U.me.u,n:t?t.n:U.me.u,at:Date.now(),seen:0},b={};b[k]=o;S.sb=S.sb||{};S.sb[k]=o;wr({sb:b});U.msg='';draw()}
+ if(U.sk!==k){U.sk=k;U.msg='';draw();return}U.sk='';var t=myT(),o={u:U.me.u,n:t?t.n:U.me.u,at:Date.now(),seen:0},b={};b[k]=o;S.sb=S.sb||{};S.sb[k]=o;setDoc(attRef(k),{sb:o},{merge:true}).catch(er);U.msg='';draw()}
 function nz(t){return String(t||'').replace(/[\u064B-\u0652\u0640]/g,'').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').toLowerCase()}
 function attOf(x){var p=0,t=0,lv=0,l=[];for(var k in S.att){var q=k.split('|'),v=S.att[k][x.id];if(q[1]==x.g&&q[2]==x.s&&v!==undefined){if(v==='L')lv++;else{t++;if(v===true)p++}l.push([q[0],v])}}l.sort(function(a,b){return a[0]<b[0]?1:-1});return{p:p,t:t,lv:lv,r:t?Math.round(p*100/t):null,l:l}}
 function EXS(sem){var l=S.ex&&S.ex[sem];return l&&l.length?l:null}
@@ -457,7 +470,7 @@ function saveSch(){var m={};DAYS.forEach(function(d,i){var v=document.getElement
 function addA(){var t=document.getElementById('at').value.trim(),b=document.getElementById('ab').value.trim();if(!t){document.getElementById('at').focus();return}
  S.an.unshift({id:Date.now(),t:t,b:b,to:document.getElementById('ato').value,d:dt(0),ts:Date.now()});save();draw()}
 function delA(id){if(U.del!==id){U.del=id;draw();return}S.an=S.an.filter(function(a){return a.id!=id});U.del=null;save();draw()}
-Object.assign(window,{go:go,doLogin:doLogin,logout:logout,rm:rm,mark:mark,setG:setG,addA:addA,delA:delA,addS:addS,saveSj:saveSj,saveSch:saveSch,addT:addT,rmT:rmT,addK:addK,rmK:rmK,saveEd:saveEd,exAdd:exAdd,exEdit:exEdit,exDel:exDel,exSuggest:exSuggest,addPay:addPay,addChg:addChg,delChg:delChg,delPay:delPay,startBulk:startBulk,doBulk:doBulk,cancelBulk:cancelBulk,setCur:setCur,onFeeSearch:onFeeSearch,setPk:setPk,pAll:pAll,pPass:pPass,startPromo:startPromo,doPromo:doPromo,undoPromo:undoPromo,exportRep:exportRep,onSearch:onSearch,setMx:setMx,selCls:selCls,U:U,draw:draw,setLang:setLang});applyDir();draw();
+Object.assign(window,{hardReload:hardReload,sendAtt:sendAtt,reopenAtt:reopenAtt,openSb:openSb,go:go,doLogin:doLogin,logout:logout,rm:rm,mark:mark,setG:setG,addA:addA,delA:delA,addS:addS,saveSj:saveSj,saveSch:saveSch,addT:addT,rmT:rmT,addK:addK,rmK:rmK,saveEd:saveEd,exAdd:exAdd,exEdit:exEdit,exDel:exDel,exSuggest:exSuggest,addPay:addPay,addChg:addChg,delChg:delChg,delPay:delPay,startBulk:startBulk,doBulk:doBulk,cancelBulk:cancelBulk,setCur:setCur,onFeeSearch:onFeeSearch,setPk:setPk,pAll:pAll,pPass:pPass,startPromo:startPromo,doPromo:doPromo,undoPromo:undoPromo,exportRep:exportRep,onSearch:onSearch,setMx:setMx,selCls:selCls,U:U,draw:draw,setLang:setLang});applyDir();draw();
 </script>
 <script>if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js").catch(function(){})}</script>
 </body>
